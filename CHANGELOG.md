@@ -41,6 +41,12 @@ the releases in which those words were the product's own.
   with a view-grammar `filter`. `hoja-serve` accepts the members Cloud renamed as well:
   `TaskLabelPayload.label`, `taskDecisions(taskId:)` and `TaskDecisionCreateInput.taskId`;
   the `issue*` aliases are unchanged.
+- The `hoja` CLI sends only the names Hoja Cloud serves after ADR-007 P8: `comment add` passes
+  `CommentCreateInput.taskId` and `task list --view` reads `View.tasks`, so it no longer leans on
+  Cloud's deprecated `issueId`/`View.issues` aliases. `hoja-serve` accepts `taskId` on
+  `CommentCreateInput` and `AttachmentCreateInput` and serves `View.tasks`/`ViewPreview.tasks`
+  beside the existing names; a request that sends `taskId` and `issueId` with different values
+  is refused.
 - A clean `pip install 'hoja-cli[server]'` answers `/graphql` again. Every GraphQL request imported
   `hoja_server.agent_chat` for the read-only key check, which needs the optional `agent` extra
   (openai, fastmcp, pydantic-ai), so the server returned HTTP 500 without it. The check moved to

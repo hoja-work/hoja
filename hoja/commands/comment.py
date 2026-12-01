@@ -93,7 +93,7 @@ async def _run_add(issue_ref: str, body: str) -> None:
     state = get_state()
     async with build_client(state) as client:
         issue_uuid = await _resolve_issue_uuid(client, issue_ref)
-        input_ = {"issueId": issue_uuid, "body": body.strip()}
+        input_ = {"taskId": issue_uuid, "body": body.strip()}
         if state.dry_run:
             from hoja.output import emit_error
             emit_error("dry-run: not executing", hint=str({"input": input_}))

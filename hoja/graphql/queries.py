@@ -292,16 +292,15 @@ query CycleIds($filter: CycleFilter, $first: Int) {
 }
 """
 
-# ``View.issues`` is the saved view's row member and keeps its name: the model is a
-# row set, not a task field, and ADR-007 P5 renamed nothing on it. It takes a
-# view-grammar ``filter`` (the shape ``hoja.filters`` builds) and ANDs it with the
-# saved view's filters, scope and display; the server refuses what it cannot parse,
-# by path.
+# ``View.tasks`` is the saved view's row member (ADR-007 P8 renamed it from
+# ``issues``; hoja-serve answers both). It takes a view-grammar ``filter`` (the shape
+# ``hoja.filters`` builds) and ANDs it with the saved view's filters, scope and
+# display; the server refuses what it cannot parse, by path.
 VIEW_ISSUES = (
     """
     query ViewIssues($id: String!, $first: Int, $after: String, $filter: JSON) {
       view(id: $id) {
-        issues(first: $first, after: $after, filter: $filter) {
+        tasks(first: $first, after: $after, filter: $filter) {
           nodes {"""
     + TASK_CORE_FIELDS
     + """}

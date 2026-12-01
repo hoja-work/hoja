@@ -718,7 +718,7 @@ input IssueMoveInput {
   cycleId: String
   labelIds: [String!]
 }
-input CommentCreateInput { issueId: String projectUpdateId: String initiativeUpdateId: String body: String! }
+input CommentCreateInput { issueId: String "The task to comment on; the same as issueId, under the name Hoja Cloud serves (ADR-007 P8)." taskId: String projectUpdateId: String initiativeUpdateId: String body: String! }
 input CommentUpdateInput { body: String }
 input IssueLabelUpdateInput { name: String color: String description: String "Move into a group, or null to take it out." parentId: String isGroup: Boolean exclusive: Boolean }
 input IssueLabelCreateInput { name: String! teamId: String color: String description: String "The group to create the label in." parentId: String "Create a label group instead of a label." isGroup: Boolean "For a group: one label per task (default true)." exclusive: Boolean }
@@ -729,4 +729,4 @@ input ProjectUpdateUpdateInput { body: String status: String health: String }
 
 input InitiativeUpdateCreateInput { initiativeId: String! body: String! status: String health: String }
 input InitiativeUpdateUpdateInput { body: String status: String health: String }
-input AttachmentCreateInput { issueId: String! url: String! title: String! subtitle: String }
+input AttachmentCreateInput { "Pass issueId or taskId." issueId: String "The same as issueId, under the name Hoja Cloud serves (ADR-007 P8)." taskId: String url: String! title: String! subtitle: String }

@@ -43,6 +43,8 @@ SDL = gql(
       sortOrder: Float
       "Runs the view: saved filters AND scope AND the optional extra filter, ordered and windowed by its display (or the overrides), keyset-paged."
       issues(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): IssueConnection!
+      "The same rows as issues, under the name Hoja Cloud serves (ADR-007 P8)."
+      tasks(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): IssueConnection!
       projects(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): ProjectConnection!
       initiatives(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): InitiativeConnection!
       archivedAt: DateTime
@@ -99,6 +101,8 @@ SDL = gql(
       filters: JSON!
       display: JSON!
       issues(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): IssueConnection!
+      "The same rows as issues, under the name Hoja Cloud serves (ADR-007 P8)."
+      tasks(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): IssueConnection!
       projects(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): ProjectConnection!
       initiatives(first: Int, after: String, filter: JSON, display: JSON, sort: String, reverse: Boolean): InitiativeConnection!
     }
@@ -750,6 +754,7 @@ def run_initiatives(obj, info, first=None, after=None, filter=None, display=None
 
 for _bindable in (view_type, preview_type):
     _bindable.set_field("issues", run_issues)
+    _bindable.set_field("tasks", run_issues)
     _bindable.set_field("projects", run_projects)
     _bindable.set_field("initiatives", run_initiatives)
 

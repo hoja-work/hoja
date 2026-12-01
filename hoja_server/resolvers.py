@@ -10,6 +10,7 @@ import binascii
 import json
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from ariadne import (
     MutationType,
@@ -1639,10 +1640,30 @@ def m_issue_archive(_, info, id):
     return {"success": w.issue_archive(org, uid, id)}
 
 
+def _fold_task_id(input: dict[str, Any] | None, *, required: bool = False) -> dict[str, Any]:
+    """Accept ``taskId``, Hoja Cloud's spelling since ADR-007 P8, beside ``issueId``.
+
+    Both name the same task; a request that sends both with different values is
+    refused rather than guessing which one was meant.
+    """
+    input = dict(input or {})
+    task_id = input.pop("taskId", None)
+    issue_id = input.get("issueId")
+    if task_id and issue_id and str(task_id).strip() != str(issue_id).strip():
+        raise GraphQLError("Pass taskId or issueId, not both with different values.",
+                           extensions={"code": "BAD_USER_INPUT", "field": "taskId"})
+    if task_id and not issue_id:
+        input["issueId"] = task_id
+    if required and not input.get("issueId"):
+        raise GraphQLError("taskId is required.",
+                           extensions={"code": "BAD_USER_INPUT", "field": "taskId"})
+    return input
+
+
 @mutation.field("commentCreate")
 def m_comment_create(_, info, input):
     store, w, org, uid = _ctx(info)
-    cid = w.comment_create(org, uid, input)
+    cid = w.comment_create(org, uid, _fold_task_id(input))
     if not cid:
         return {"success": False, "comment": None}
     return {"success": True, "comment": _get_comment(store, org, cid)}
@@ -1776,7 +1797,7 @@ def m_initiative_archive(_, info, id):
 @mutation.field("attachmentCreate")
 def m_attachment_create(_, info, input):
     _store, w, org, uid = _ctx(info)
-    created = w.attachment_create(org, uid, input)
+    created = w.attachment_create(org, uid, _fold_task_id(input, required=True))
     return {"success": bool(created), "attachment": created}
 
 

@@ -337,7 +337,7 @@ async def _run_list(**kwargs) -> None:
         render(issues, fmt=state.output, title="Tasks")
 
 
-# Page size the server allows for one ``View.issues`` page.
+# Page size the server allows for one ``View.tasks`` page.
 _VIEW_PAGE = 250
 
 
@@ -414,7 +414,7 @@ async def _run_view_tasks(client: GraphClient, view: SavedView, filt: dict[str, 
                     ) from e
                 raise UsageError(f"View {view.name!r} cannot run: {e.message}") from e
             raise
-        conn = ((data.get("view") or {}).get("issues")) or {}
+        conn = ((data.get("view") or {}).get("tasks")) or {}
         try:
             out.extend(Issue.model_validate(node) for node in conn.get("nodes") or [])
         except Exception as e:  # pydantic.ValidationError

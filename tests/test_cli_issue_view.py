@@ -4,7 +4,7 @@ Driven through the real Typer command tree against a real uvicorn process and a
 disposable SQLite database, like ``test_cli_task_parent.py``. Checked here:
 
 - a view is found by name (case-insensitively), slug, or id;
-- the rows are the server's ``View.issues`` result: the saved filter, the view's
+- the rows are the server's ``View.tasks`` result: the saved filter, the view's
   ordering, and paging past one server page when ``--limit`` asks for it;
 - other list flags narrow the view (ANDed server-side), and a flag the view
   grammar cannot express is refused as a usage error instead of being dropped;
