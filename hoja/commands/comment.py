@@ -66,7 +66,7 @@ async def _resolve_issue_uuid(client, ref: str) -> str:
         return ref
     issue = await client.execute_as(
         Issue, queries.ISSUE_BY_IDENTIFIER, {"id": ref},
-        path=["issue"], operation="IssueByIdentifier",
+        path=["task"], operation="TaskByIdentifier",
     )
     return issue.id
 
@@ -76,10 +76,10 @@ async def _run_list(issue_ref: str, limit: int) -> None:
     async with build_client(state) as client:
         data = await client.execute(
             queries.ISSUE_COMMENTS,
-            {"issueId": issue_ref, "first": limit},
-            operation="IssueComments",
+            {"taskId": issue_ref, "first": limit},
+            operation="TaskComments",
         )
-        issue_data = data.get("issue") or {}
+        issue_data = data.get("task") or {}
         nodes = (issue_data.get("comments") or {}).get("nodes") or []
         comments = [Comment.model_validate(n) for n in nodes]
         render(

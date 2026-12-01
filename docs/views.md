@@ -732,13 +732,15 @@ hoja issue list --view "Urgent tasks" --assignee me    # other flags narrow the 
 
 The CLI reads `views(kind: "issue")` to find the view (an exact id or slug first, then a
 unique name; two views with the same name ask for the slug) and pages
-`customView(id).issues(filter:)` until `--limit`. The view's filters, scope and the caller's
+`view(id).issues(filter:)` until `--limit`. The view's filters, scope and the caller's
 effective display (ordering, completed window, sub-tasks) apply, and `"me"` is the person
-the token belongs to. Every other list flag is sent as the query-time `filter`, ANDed with the
-saved one. `--cycle current`, `--cycle next` and a cycle given by part of its name are first
-resolved to ids through the `cycles` query (only cycles of teams you can see), so they match
-exactly what the plain list matches. A flag the view grammar cannot express (an assignee or
-creator given by part of a display name) is refused as a usage error naming the predicate,
+the token belongs to. Every other list flag is written in the view grammar (`is`, `isNot`,
+`isEitherOf`, `isNeitherOf`, `isMe`, `isNull`, `includesAny`, `after`, `before`) and sent as
+the query-time `filter`, ANDed with the saved one; a team is named by key, a person by email
+or name and a state by name, as a saved view stores them. `--cycle current`, `--cycle next`
+and a cycle given by part of its name are first resolved to ids through the `cycles` query
+(only cycles of teams you can see), so they match exactly what the plain list matches. A
+filter the server cannot parse or resolve is refused as a usage error naming the predicate,
 never dropped. `--project` must name one project (UUID, slug or exact name).
 
 ## Tests

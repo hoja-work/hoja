@@ -263,7 +263,7 @@ def _to_human(payload: Any, *, title: str | None = None) -> None:
         return
     first = items[0]
     if isinstance(first, Issue):
-        _render_issues(items, title=title)
+        _render_tasks(items, title=title)
     elif isinstance(first, Team):
         _render_teams(items, title=title)
     elif isinstance(first, Project):
@@ -294,8 +294,8 @@ def _render_object(obj: BaseModel, *, title: str | None = None) -> None:
     console.print(table)
 
 
-def _render_issues(items: list[Issue], *, title: str | None = None) -> None:
-    table = Table(title=title or f"Issues ({len(items)})")
+def _render_tasks(items: list[Issue], *, title: str | None = None) -> None:
+    table = Table(title=title or f"Tasks ({len(items)})")
     table.add_column("ID", style="bold cyan")
     table.add_column("State")
     table.add_column("Pri")

@@ -34,6 +34,13 @@ the releases in which those words were the product's own.
 
 ### Fixed
 
+- The `hoja` CLI and its stdio MCP resources work against Hoja Cloud again after ADR-007
+  removed the Linear-shaped `issue*` and `customView*` GraphQL names. Every command now sends
+  the `task*` names (`tasks`, `task(id)`, `taskCreate`, `taskUpdate`, `taskLabels`,
+  `taskLabelCreate`, `taskDecision*`, `searchTasks`) and runs saved views through `view(id)`
+  with a view-grammar `filter`. `hoja-serve` accepts the members Cloud renamed as well:
+  `TaskLabelPayload.label`, `taskDecisions(taskId:)` and `TaskDecisionCreateInput.taskId`;
+  the `issue*` aliases are unchanged.
 - A clean `pip install 'hoja-cli[server]'` answers `/graphql` again. Every GraphQL request imported
   `hoja_server.agent_chat` for the read-only key check, which needs the optional `agent` extra
   (openai, fastmcp, pydantic-ai), so the server returned HTTP 500 without it. The check moved to

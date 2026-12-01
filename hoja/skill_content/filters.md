@@ -1,6 +1,6 @@
 # hoja — `issue list` Filter DSL
 
-Filters are applied server-side via the upstream contract's `IssueFilter` GraphQL input. **Always prefer filters over post-hoc `jq` filtering** — server-side filters return less data, are faster, and are paginated correctly.
+Filters are applied server-side via the `TaskFilter` GraphQL input. **Always prefer filters over post-hoc `jq` filtering** — server-side filters return less data, are faster, and are paginated correctly.
 
 ## All filter flags (combine freely)
 
@@ -98,12 +98,12 @@ hoja issue list --view "Urgent tasks"             # by name (case-insensitive)
 hoja issue list --view urgent-tasks-3f2a9c1b --assignee me -n 20
 ```
 
-`--view` runs the view on the server (`customView.issues`): its saved filters, scope and
+`--view` runs the view on the server (`view.issues`): its saved filters, scope and
 ordering, for you ("me" in a view is you). Other flags are ANDed with it. `--cycle current`,
 `--cycle next` and `--cycle <part of a name>` are resolved to cycle ids first, so they select
-what they select without `--view`. A flag the view grammar cannot express (`--assignee` or
-`--creator` given as part of a display name) is refused rather than dropped, and `--project`
-must name one project. When two views share a name, pass the slug.
+what they select without `--view`. The other flags are sent in the view grammar: give
+`--assignee` and `--creator` as `me`, an email or an exact name. A filter the server cannot
+parse or resolve is refused rather than dropped, and `--project` must name one project. When two views share a name, pass the slug.
 
 ## When filters aren't enough
 

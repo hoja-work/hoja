@@ -423,7 +423,7 @@ hoja raw query 'query { team(id:"<TEAM_UUID>"){ states { nodes { id name type } 
 # 2. Get issue UUID
 hoja -o json issue get SWA-20 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])"
 # 3. Transition
-hoja raw query "mutation { issueUpdate(id: \"<ISSUE_UUID>\", input: { stateId: \"<STATE_ID>\" }) { success issue { identifier state { name } } } }"
+hoja raw query "mutation { taskUpdate(id: \"<ISSUE_UUID>\", input: { stateId: \"<STATE_ID>\" }) { success task { identifier state { name } } } }"
 ```
 
 Note: `hoja raw query "<STRING>"` needs the literal `query` subcommand first.

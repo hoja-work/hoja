@@ -7,54 +7,54 @@ so we can echo the result back to the user.
 from hoja.graphql.fragments import (
     DECISION_FIELDS,
     CYCLE_CORE,
-    ISSUE_CORE,
-    ISSUE_FULL,
     LABEL_CORE,
     PROJECT_CORE,
     STATE_CORE,
+    TASK_CORE,
+    TASK_FULL,
     USER_CORE,
     assemble,
 )
 
 # ---------------------------------------------------------------------------
-# Issues
+# Tasks
 # ---------------------------------------------------------------------------
 
 ISSUE_CREATE = (
     """
-    mutation IssueCreate($input: IssueCreateInput!) {
-      issueCreate(input: $input) {
+    mutation TaskCreate($input: TaskCreateInput!) {
+      taskCreate(input: $input) {
         success
-        issue { ...IssueFull }
+        task { ...TaskFull }
       }
     }
     """
-    + assemble(ISSUE_FULL, ISSUE_CORE, USER_CORE, STATE_CORE, PROJECT_CORE, CYCLE_CORE, LABEL_CORE)
+    + assemble(TASK_FULL, TASK_CORE, USER_CORE, STATE_CORE, PROJECT_CORE, CYCLE_CORE, LABEL_CORE)
 )
 
 ISSUE_UPDATE = (
     """
-    mutation IssueUpdate($id: String!, $input: IssueUpdateInput!) {
-      issueUpdate(id: $id, input: $input) {
+    mutation TaskUpdate($id: String!, $input: TaskUpdateInput!) {
+      taskUpdate(id: $id, input: $input) {
         success
-        issue { ...IssueCore parent { id identifier title } }
+        task { ...TaskCore parent { id identifier title } }
       }
     }
     """
-    + assemble(ISSUE_CORE, USER_CORE, STATE_CORE)
+    + assemble(TASK_CORE, USER_CORE, STATE_CORE)
 )
 
 ISSUE_DELETE = """
-    mutation IssueDelete($id: String!) {
-      issueDelete(id: $id) {
+    mutation TaskDelete($id: String!) {
+      taskDelete(id: $id) {
         success
       }
     }
     """
 
 ISSUE_ARCHIVE = """
-    mutation IssueArchive($id: String!) {
-      issueArchive(id: $id) {
+    mutation TaskArchive($id: String!) {
+      taskArchive(id: $id) {
         success
       }
     }
@@ -106,10 +106,10 @@ COMMENT_DELETE = """
 
 LABEL_CREATE = (
     """
-    mutation LabelCreate($input: IssueLabelCreateInput!) {
-      issueLabelCreate(input: $input) {
+    mutation TaskLabelCreate($input: TaskLabelCreateInput!) {
+      taskLabelCreate(input: $input) {
         success
-        issueLabel { ...LabelCore }
+        label { ...TaskLabelCore }
       }
     }
     """
@@ -117,8 +117,8 @@ LABEL_CREATE = (
 )
 
 LABEL_DELETE = """
-    mutation LabelDelete($id: String!) {
-      issueLabelDelete(id: $id) {
+    mutation TaskLabelDelete($id: String!) {
+      taskLabelDelete(id: $id) {
         success
       }
     }
@@ -162,8 +162,8 @@ PROJECT_ARCHIVE = """
 
 DECISION_CREATE = (
     """
-    mutation IssueDecisionCreate($input: IssueDecisionCreateInput!) {
-      issueDecisionCreate(input: $input) {
+    mutation TaskDecisionCreate($input: TaskDecisionCreateInput!) {
+      taskDecisionCreate(input: $input) {
         success
         decision {
           """
@@ -177,8 +177,8 @@ DECISION_CREATE = (
 
 DECISION_ANSWER = (
     """
-    mutation IssueDecisionAnswer($id: String!, $input: IssueDecisionAnswerInput!) {
-      issueDecisionAnswer(id: $id, input: $input) {
+    mutation TaskDecisionAnswer($id: String!, $input: TaskDecisionAnswerInput!) {
+      taskDecisionAnswer(id: $id, input: $input) {
         success
         replayed
         decision {
@@ -193,8 +193,8 @@ DECISION_ANSWER = (
 
 DECISION_CANCEL = (
     """
-    mutation IssueDecisionCancel($id: String!) {
-      issueDecisionCancel(id: $id) {
+    mutation TaskDecisionCancel($id: String!) {
+      taskDecisionCancel(id: $id) {
         success
         decision {
           """

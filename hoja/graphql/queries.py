@@ -7,12 +7,13 @@ it needs at the bottom.
 from hoja.graphql.fragments import (
     CYCLE_CORE,
     DECISION_FIELDS,
-    ISSUE_CORE,
-    ISSUE_FULL,
     LABEL_CORE,
     PAGE_INFO,
     PROJECT_CORE,
     STATE_CORE,
+    TASK_CORE,
+    TASK_CORE_FIELDS,
+    TASK_FULL,
     TEAM_CORE,
     USER_CORE,
     assemble,
@@ -98,30 +99,30 @@ TEAM_MEMBERS = (
 )
 
 # ---------------------------------------------------------------------------
-# Issues
+# Tasks
 # ---------------------------------------------------------------------------
 
 ISSUES_LIST = (
     """
-    query Issues($filter: IssueFilter, $first: Int = 50, $after: String, $orderBy: PaginationOrderBy) {
-      issues(filter: $filter, first: $first, after: $after, orderBy: $orderBy) {
-        nodes { ...IssueCore }
+    query Tasks($filter: TaskFilter, $first: Int = 50, $after: String, $orderBy: PaginationOrderBy) {
+      tasks(filter: $filter, first: $first, after: $after, orderBy: $orderBy) {
+        nodes { ...TaskCore }
         pageInfo { ...PageInfoCore }
       }
     }
     """
-    + assemble(ISSUE_CORE, USER_CORE, STATE_CORE, PAGE_INFO)
+    + assemble(TASK_CORE, USER_CORE, STATE_CORE, PAGE_INFO)
 )
 
 ISSUE_BY_IDENTIFIER = (
     """
-    query IssueByIdentifier($id: String!) {
-      issue(id: $id) {
-        ...IssueFull
+    query TaskByIdentifier($id: String!) {
+      task(id: $id) {
+        ...TaskFull
       }
     }
     """
-    + assemble(ISSUE_FULL, ISSUE_CORE, USER_CORE, STATE_CORE, PROJECT_CORE, CYCLE_CORE, LABEL_CORE)
+    + assemble(TASK_FULL, TASK_CORE, USER_CORE, STATE_CORE, PROJECT_CORE, CYCLE_CORE, LABEL_CORE)
 )
 
 # ---------------------------------------------------------------------------
@@ -180,8 +181,8 @@ TEAM_CYCLES = (
 
 ISSUE_COMMENTS = (
     """
-    query IssueComments($issueId: String!, $first: Int = 50) {
-      issue(id: $issueId) {
+    query TaskComments($taskId: String!, $first: Int = 50) {
+      task(id: $taskId) {
         id
         identifier
         comments(first: $first) {
@@ -206,9 +207,9 @@ ISSUE_COMMENTS = (
 
 ISSUE_LABELS = (
     """
-    query IssueLabels($filter: IssueLabelFilter, $first: Int = 100) {
-      issueLabels(filter: $filter, first: $first) {
-        nodes { ...LabelCore }
+    query TaskLabels($filter: TaskLabelFilter, $first: Int = 100) {
+      taskLabels(filter: $filter, first: $first) {
+        nodes { ...TaskLabelCore }
       }
     }
     """
@@ -219,12 +220,11 @@ ISSUE_LABELS = (
 # Search
 # ---------------------------------------------------------------------------
 
-# searchIssues returns IssueSearchResult which extends Issue with metadata.
-# We use inline fragment to spread Issue fields onto IssueSearchResult.
+# searchTasks returns a TaskConnection; the row shape is the task's own.
 SEARCH_ISSUES = (
     """
-    query SearchIssues($term: String!, $first: Int = 20) {
-      searchIssues(term: $term, first: $first) {
+    query SearchTasks($term: String!, $first: Int = 20) {
+      searchTasks(term: $term, first: $first) {
         nodes {
           id
           identifier
@@ -251,8 +251,8 @@ SEARCH_ISSUES = (
 
 ISSUE_DECISIONS = (
     """
-    query IssueDecisions($issueId: String!, $status: String) {
-      issueDecisions(issueId: $issueId, status: $status) {
+    query TaskDecisions($taskId: String!, $status: String) {
+      taskDecisions(taskId: $taskId, status: $status) {
         """
     + DECISION_FIELDS
     + """
@@ -263,8 +263,8 @@ ISSUE_DECISIONS = (
 
 ISSUE_DECISION = (
     """
-    query IssueDecision($id: String!) {
-      issueDecision(id: $id) {
+    query TaskDecision($id: String!) {
+      taskDecision(id: $id) {
         """
     + DECISION_FIELDS
     + """
@@ -282,6 +282,8 @@ query IssueViews {
   views(kind: "issue") { id name slugId kind }
 }
 """
+# ``kind`` is the stored saved_view discriminator, not a field name: Hoja Cloud still
+# accepts "issue" for task views after ADR-007 P4 (its kinds are issue, project, goal).
 
 # The cycles a ``CycleFilter`` selects, so ``--view --cycle current`` can name them by id.
 CYCLE_IDS = """
@@ -290,19 +292,23 @@ query CycleIds($filter: CycleFilter, $first: Int) {
 }
 """
 
-# ``customView.issues`` takes an ``IssueFilter``-shaped ``filter`` (the shape
-# ``hoja.filters`` builds) and ANDs it with the saved view's filters, scope and
-# display; the server translates it to the view grammar or refuses it by path.
+# ``View.issues`` is the saved view's row member and keeps its name: the model is a
+# row set, not a task field, and ADR-007 P5 renamed nothing on it. It takes a
+# view-grammar ``filter`` (the shape ``hoja.filters`` builds) and ANDs it with the
+# saved view's filters, scope and display; the server refuses what it cannot parse,
+# by path.
 VIEW_ISSUES = (
     """
     query ViewIssues($id: String!, $first: Int, $after: String, $filter: JSON) {
-      customView(id: $id) {
+      view(id: $id) {
         issues(first: $first, after: $after, filter: $filter) {
-          nodes { ...IssueCore }
+          nodes {"""
+    + TASK_CORE_FIELDS
+    + """}
           pageInfo { ...PageInfoCore }
         }
       }
     }
     """
-    + assemble(ISSUE_CORE, USER_CORE, STATE_CORE, PAGE_INFO)
+    + assemble(USER_CORE, STATE_CORE, PAGE_INFO)
 )

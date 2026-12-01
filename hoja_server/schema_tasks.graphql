@@ -110,6 +110,7 @@ type TaskPayload {
 type TaskLabelPayload {
   success: Boolean!
   issueLabel: TaskLabel
+  label: TaskLabel
 }
 
 input TaskFilter {
@@ -247,7 +248,8 @@ type TaskDecisionAnswerPayload {
 }
 
 input TaskDecisionCreateInput {
-  issueId: String!
+  issueId: String
+  taskId: String
   question: String!
   options: [DecisionOptionInput!]
   context: String
@@ -262,7 +264,7 @@ input TaskDecisionAnswerInput {
 extend type Query {
   task(id: String!): Task
   taskDecision(id: String!): TaskDecision!
-  taskDecisions(issueId: String!, status: String, first: Int = 50): [TaskDecision!]!
+  taskDecisions(issueId: String, taskId: String, status: String, first: Int = 50): [TaskDecision!]!
   taskLabelSettings: [TaskLabel!]!
   taskLabels(filter: TaskLabelFilter, first: Int = 100, after: String): TaskLabelConnection
   tasks(filter: TaskFilter, first: Int = 50, after: String, orderBy: PaginationOrderBy): TaskConnection

@@ -91,8 +91,8 @@ async def issue(id: str) -> str:
             Issue,
             queries.ISSUE_BY_IDENTIFIER,
             {"id": id},
-            path=["issue"],
-            operation="IssueByIdentifier",
+            path=["task"],
+            operation="TaskByIdentifier",
         )
     return _to_json(issue_model)
 
@@ -192,8 +192,8 @@ async def issues_mine() -> str:
             Issue,
             queries.ISSUES_LIST,
             {"filter": filt, "first": 50},
-            path=["issues"],
-            operation="Issues",
+            path=["tasks"],
+            operation="Tasks",
         )
     return _to_json(issues)
 
@@ -210,8 +210,8 @@ async def issues_team(team_key: str) -> str:
                 Issue,
                 queries.ISSUES_LIST,
                 {"filter": filt, "first": 50},
-                path=["issues"],
-                operation="Issues",
+                path=["tasks"],
+                operation="Tasks",
             )
         except HojaError as e:
             raise RuntimeError(f"Could not list issues for team {team_key!r}: {e}") from e

@@ -138,7 +138,7 @@ ID=$(git log -1 --pretty=%B | grep -oE '[A-Z]+-[0-9]+' | head -1)
 hoja v0.3 does not have a dedicated `--parent` flag for issue create. Use `raw query` as an escape hatch:
 
 ```bash
-hoja raw query 'mutation { issueCreate(input: { teamId: "...", title: "Sub-task", parentId: "..." }) { success issue { identifier } } }'
+hoja raw query 'mutation { taskCreate(input: { teamId: "...", title: "Sub-task", parentId: "..." }) { success task { identifier } } }'
 ```
 
 ## "Search for all issues mentioning a substring"

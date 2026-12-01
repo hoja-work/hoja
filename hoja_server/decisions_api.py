@@ -218,8 +218,12 @@ def _decode_and_store_upload(
 
 
 @query.field("issueDecisions")
-def r_issue_decisions(_, info, issueId, status=None, first=None):  # noqa: N803
+def r_issue_decisions(_, info, issueId=None, taskId=None, status=None, first=None):  # noqa: N803
     store, _w, org, uid = _ctx(info)
+    # taskDecisions takes taskId, the name Hoja Cloud serves since ADR-007 P5; issueId stays.
+    issueId = issueId or taskId  # noqa: N806
+    if not issueId:
+        raise GraphQLError("taskId is required.", extensions={"code": "BAD_USER_INPUT", "field": "taskId"})
     if status is not None and status not in decisiondocs.STATUSES:
         raise _bad(decisiondocs.DecisionError(
             f"status must be one of {list(decisiondocs.STATUSES)}.", "status"))
@@ -238,8 +242,14 @@ def r_issue_decision(_, info, id):
 @mutation.field("issueDecisionCreate")
 def m_issue_decision_create(_, info, input):
     store, writer, org, uid = _ctx(info)
+    input = dict(input or {})
+    # TaskDecisionCreateInput.taskId is Hoja Cloud's spelling since ADR-007 P5.
+    if "taskId" in input:
+        task_id = input.pop("taskId")
+        if not input.get("issueId"):
+            input["issueId"] = task_id
     try:
-        decision_id = writer.decision_create(org, uid, input or {})
+        decision_id = writer.decision_create(org, uid, input)
     except Exception as exc:  # DecisionError, InvalidReferenceError and GraphQLError share one wire shape
         raise _bad(exc) from exc
     return {"success": True, "decision": store.decision_by_id(org, uid, decision_id)}

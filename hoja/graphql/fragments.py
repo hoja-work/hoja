@@ -42,8 +42,10 @@ fragment StateCore on WorkflowState {
 }
 """
 
+# TaskLabel: the label row a task read returns. (The Python model is still IssueLabel;
+# the alias surface names the type TaskLabel.)
 LABEL_CORE = """
-fragment LabelCore on IssueLabel {
+fragment TaskLabelCore on TaskLabel {
   id
   name
   color
@@ -79,8 +81,10 @@ fragment CycleCore on Cycle {
 }
 """
 
-ISSUE_CORE = """
-fragment IssueCore on Issue {
+# The row a task read returns. The field list is shared with a saved view's rows
+# (`view.issues`), which Hoja Cloud types Task and a self-hosted hoja-serve still types
+# Issue; selecting the fields inline there, without a type condition, works on both.
+TASK_CORE_FIELDS = """
   id
   identifier
   title
@@ -100,17 +104,24 @@ fragment IssueCore on Issue {
   assignee { ...UserCore }
   creator { ...UserCore }
   team { id key name }
-}
 """
 
-ISSUE_FULL = """
-fragment IssueFull on Issue {
-  ...IssueCore
+TASK_CORE = (
+    """
+fragment TaskCore on Task {"""
+    + TASK_CORE_FIELDS
+    + """}
+"""
+)
+
+TASK_FULL = """
+fragment TaskFull on Task {
+  ...TaskCore
   description
   project { ...ProjectCore }
   cycle { ...CycleCore }
   parent { id identifier title }
-  labels { nodes { ...LabelCore } }
+  labels { nodes { ...TaskLabelCore } }
   subscribers { nodes { ...UserCore } }
 }
 """

@@ -70,8 +70,8 @@ async def _run_list(team: str | None, limit: int) -> None:
             IssueLabel,
             queries.ISSUE_LABELS,
             {"filter": filt, "first": limit},
-            path=["issueLabels"],
-            operation="IssueLabels",
+            path=["taskLabels"],
+            operation="TaskLabels",
         )
         render(labels, fmt=state.output, title="Labels")
 
@@ -92,12 +92,13 @@ async def _run_create(
             emit_error("dry-run: not executing", hint=str({"input": input_}))
             return
         data = await client.execute(
-            mutations.LABEL_CREATE, {"input": input_}, operation="LabelCreate"
+            mutations.LABEL_CREATE, {"input": input_}, operation="TaskLabelCreate"
         )
-        payload = data.get("issueLabelCreate", {})
+        payload = data.get("taskLabelCreate", {})
         if not payload.get("success"):
-            raise UsageError("issueLabelCreate returned success=false")
-        label = IssueLabel.model_validate(payload["issueLabel"])
+            raise UsageError("taskLabelCreate returned success=false")
+        # ADR-007 P5 renamed the payload member to `label`, beside the task spelling.
+        label = IssueLabel.model_validate(payload["label"])
         render(label, fmt=state.output, title=f"Created label: {label.name}")
 
 
@@ -109,11 +110,11 @@ async def _run_delete(id: str) -> None:
             emit_error("dry-run: not executing", hint=f"delete label {id}")
             return
         data = await client.execute(
-            mutations.LABEL_DELETE, {"id": id}, operation="LabelDelete"
+            mutations.LABEL_DELETE, {"id": id}, operation="TaskLabelDelete"
         )
-        ok = data.get("issueLabelDelete", {}).get("success")
+        ok = data.get("taskLabelDelete", {}).get("success")
         if not ok:
-            raise UsageError("issueLabelDelete returned success=false")
+            raise UsageError("taskLabelDelete returned success=false")
         from hoja.models.enums import OutputFormat
         if state.output == OutputFormat.JSON:
             import json as _json
@@ -122,7 +123,7 @@ async def _run_delete(id: str) -> None:
             print(f"Deleted label {id}")
 
 
-# Helper used by issue.py to resolve label names → UUIDs for a team
+# Helper used by task.py to resolve label names → UUIDs for a team
 async def resolve_label_ids(
     client, *, team_id: str, names: list[str]
 ) -> list[str]:
@@ -137,8 +138,8 @@ async def resolve_label_ids(
         IssueLabel,
         queries.ISSUE_LABELS,
         {"filter": filt, "first": 200},
-        path=["issueLabels"],
-        operation="IssueLabels",
+        path=["taskLabels"],
+        operation="TaskLabels",
     )
     by_name = {label.name.lower(): label.id for label in labels}
     ids: list[str] = []

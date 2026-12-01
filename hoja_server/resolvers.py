@@ -1669,12 +1669,12 @@ def m_label_create(_, info, input):
     permissions.require(store, org, uid, "label.manage")
     name = str(input.get("name", "")).strip()
     if not name or len(name) > 64:
-        return {"success": False, "issueLabel": None}
+        return {"success": False, "issueLabel": None, "label": None}
     input = {**input, "name": name}
     lid = w.label_create(org, input)
     labels = store.labels(org)
     node = next((label for label in labels if label["id"] == lid), None)
-    return {"success": bool(lid), "issueLabel": node}
+    return {"success": bool(lid), "issueLabel": node, "label": node}
 
 
 @mutation.field("issueLabelUpdate")
@@ -1682,9 +1682,9 @@ def m_label_update(_, info, id, input):
     store, w, org, uid = _ctx(info)
     permissions.require(store, org, uid, "label.manage")
     if not w.label_update(org, uid, id, input):
-        return {"success": False, "issueLabel": None}
+        return {"success": False, "issueLabel": None, "label": None}
     node = next((label for label in store.labels(org) if label["id"] == id), None)
-    return {"success": True, "issueLabel": node}
+    return {"success": True, "issueLabel": node, "label": node}
 
 
 @mutation.field("issueLabelDelete")
