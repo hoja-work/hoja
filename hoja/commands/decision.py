@@ -50,7 +50,8 @@ def ask(
 ) -> None:
     """Ask a human a decision on an issue; the issue is flagged while it is open."""
     payload = {
-        "issueId": issue,
+        # TaskDecisionCreateInput.taskId (ADR-007 P5 moved the member off `issueId`).
+        "taskId": issue,
         "question": question,
         "options": [_parse_option(o) for o in (option or [])],
         "context": context,
@@ -121,8 +122,8 @@ async def _run_ask(payload: dict, *, wait: bool, timeout: float, interval: float
             emit_error("dry-run: not executing", hint=json.dumps(body))
             return
         data = await client.execute(mutations.DECISION_CREATE, {"input": body},
-                                   operation="IssueDecisionCreate")
-        created = _model((data.get("issueDecisionCreate") or {}).get("decision"))
+                                   operation="TaskDecisionCreate")
+        created = _model((data.get("taskDecisionCreate") or {}).get("decision"))
         if not wait:
             render(created, fmt=state.output, title="Decision asked")
             return
@@ -135,9 +136,9 @@ async def _run_list(issue: str, status: str | None) -> None:
     state = get_state()
     async with build_client(state) as client:
         data = await client.execute(queries.ISSUE_DECISIONS,
-                                    {"issueId": issue, "status": status},
-                                    operation="IssueDecisions")
-        nodes = data.get("issueDecisions") or []
+                                    {"taskId": issue, "status": status},
+                                    operation="TaskDecisions")
+        nodes = data.get("taskDecisions") or []
         render([_model(n) for n in nodes], fmt=state.output,
                title=f"Decisions on {issue}")
 
@@ -146,8 +147,8 @@ async def _run_get(decision_id: str) -> None:
     state = get_state()
     async with build_client(state) as client:
         data = await client.execute(queries.ISSUE_DECISION, {"id": decision_id},
-                                    operation="IssueDecision")
-        render(_model(data.get("issueDecision")), fmt=state.output)
+                                    operation="TaskDecision")
+        render(_model(data.get("taskDecision")), fmt=state.output)
 
 
 async def _run_answer(decision_id: str, option: str | None, text: str | None) -> None:
@@ -160,10 +161,10 @@ async def _run_answer(decision_id: str, option: str | None, text: str | None) ->
             return
         data = await client.execute(mutations.DECISION_ANSWER,
                                     {"id": decision_id, "input": body},
-                                    operation="IssueDecisionAnswer")
-        payload = data.get("issueDecisionAnswer") or {}
+                                    operation="TaskDecisionAnswer")
+        payload = data.get("taskDecisionAnswer") or {}
         if not payload.get("success"):
-            raise UsageError("issueDecisionAnswer returned success=false")
+            raise UsageError("taskDecisionAnswer returned success=false")
         decision = _model(payload.get("decision"))
         title = "Answer already recorded" if payload.get("replayed") else "Decision answered"
         render(decision, fmt=state.output, title=title)
@@ -180,10 +181,10 @@ async def _run_cancel(decision_id: str) -> None:
     state = get_state()
     async with build_client(state) as client:
         data = await client.execute(mutations.DECISION_CANCEL, {"id": decision_id},
-                                    operation="IssueDecisionCancel")
-        payload = data.get("issueDecisionCancel") or {}
+                                    operation="TaskDecisionCancel")
+        payload = data.get("taskDecisionCancel") or {}
         if not payload.get("success"):
-            raise UsageError("issueDecisionCancel returned success=false")
+            raise UsageError("taskDecisionCancel returned success=false")
         render(_model(payload.get("decision")), fmt=state.output, title="Decision canceled")
 
 
@@ -193,8 +194,8 @@ async def _poll(client, decision_id: str, timeout: float, interval: float) -> Is
     step = max(interval, 0.1)
     while True:
         data = await client.execute(queries.ISSUE_DECISION, {"id": decision_id},
-                                    operation="IssueDecision")
-        decision = _model(data.get("issueDecision"))
+                                    operation="TaskDecision")
+        decision = _model(data.get("taskDecision"))
         if decision.status in ("answered", "canceled"):
             return decision
         if waited >= timeout:

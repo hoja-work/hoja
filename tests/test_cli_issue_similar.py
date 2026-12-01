@@ -115,7 +115,8 @@ class _FakeClient:
         self.calls.append(variables)
         index = len(self.calls) - 1
         page = self.pages[min(index, len(self.pages) - 1)]
-        return {"issues": page}
+        # The corpus is read through the task* name, so the response key is `tasks`.
+        return {"tasks": page}
 
 
 def _node(identifier: str) -> dict:

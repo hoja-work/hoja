@@ -16,7 +16,7 @@ from hoja.auth import get_viewer
 from hoja.cli_state import build_client, get_state
 from hoja.client import GraphClient
 from hoja.errors import APIError, NotFoundError, UsageError, ValidationError
-from hoja.filters import build_issue_filter
+from hoja.filters import build_issue_filter, build_view_filter
 from hoja.graphql import mutations, queries
 from hoja.models.enums import OutputFormat
 from hoja.models.task import Issue
@@ -34,7 +34,7 @@ task_app = typer.Typer(help="Tasks")
 # ---------------------------------------------------------------------------
 
 @task_app.command("list")
-def list_issues(
+def list_tasks(
     team: Optional[str] = typer.Option(None, "--team", "-t", help="Team key (e.g. ENG) or UUID"),
     state: Optional[str] = typer.Option(None, "--state", "-s", help="Workflow state name. Comma-sep for OR."),
     not_state: Optional[str] = typer.Option(None, "--not-state", help="Exclude states (comma-sep)"),
@@ -170,7 +170,7 @@ def issue_url(id: str = typer.Argument(...)) -> None:
 
 
 @task_app.command("search")
-def search_issues(
+def search_tasks(
     query: str = typer.Argument(..., help="Free-text search query"),
     limit: int = typer.Option(20, "--limit", "-n"),
 ) -> None:
@@ -179,7 +179,7 @@ def search_issues(
 
 
 @task_app.command("similar")
-def similar_issues(
+def similar_tasks(
     text: str | None = typer.Argument(
         None,
         help="Draft text to compare against the tracker. Omit it to read stdin.",
@@ -291,43 +291,50 @@ async def _run_list(**kwargs) -> None:
         elif no_parent:
             kwargs["no_parent"] = True
 
-        if view_ref is not None and kwargs.get("project"):
-            # The view grammar matches a project by id or exact name, not by a
-            # substring, so resolve the flag to one project first.
-            kwargs["project"] = await _resolve_project_id(client, kwargs["project"])
-        filt = build_issue_filter(viewer_id=viewer_id, **kwargs)
         if view_ref is not None:
-            saved = await _resolve_view(client, view_ref)
-            if "cycle" in filt:
-                # The view grammar names a cycle by id; "current", "next" and part of a
+            # ADR-007 P5: --view runs the saved view on the server with the flags merged
+            # in, so the flags must be in the view grammar (the Linear-shaped translation
+            # lived in the server module this phase deleted).
+            view_kwargs = {k: v for k, v in kwargs.items() if v not in (None, False)}
+            if view_kwargs.get("project"):
+                # The view grammar matches a project by id or exact name, not by a
+                # substring, so resolve the flag to one project first.
+                view_kwargs["project"] = await _resolve_project_id(client, view_kwargs["project"])
+            cycle_ids = None
+            if view_kwargs.get("cycle"):
+                # The view grammar names a cycle by id: "current", "next" and part of a
                 # name are resolved by the server's own cycles query first.
-                cycle_ids = await _resolve_cycle_ids(client, filt["cycle"])
+                saved_view = await _resolve_view(client, view_ref)
+                cycle_ids = await _resolve_cycle_ids(
+                    client, build_issue_filter(cycle=view_kwargs.pop("cycle"))["cycle"])
                 if not cycle_ids:
-                    render([], fmt=state.output, title=saved.name)
+                    render([], fmt=state.output, title=saved_view.name)
                     return
-                filt["cycle"] = {"id": {"in": cycle_ids}}
-            issues = await _run_view_issues(client, saved, filt, limit)
+            saved = await _resolve_view(client, view_ref)
+            view_filter = build_view_filter(cycle_ids=cycle_ids, **view_kwargs)
+            issues = await _run_view_tasks(client, saved, view_filter, limit)
             render(issues, fmt=state.output, title=saved.name)
             return
+        filt = build_issue_filter(viewer_id=viewer_id, **kwargs)
         try:
             issues = await client.execute_list(
                 Issue,
                 queries.ISSUES_LIST,
                 {"filter": filt or None, "first": limit},
-                path=["issues"],
-                operation="Issues",
+                path=["tasks"],
+                operation="Tasks",
             )
         except APIError as e:
-            # An older server has no ``IssueParentFilter.isNull``; say so instead
+            # An older server has no ``TaskParentFilter.isNull``; say so instead
             # of leaking the schema validation error.
             if no_parent and "isNull" in e.message:
                 raise UsageError(
                     "--no-parent needs a Hoja server that supports "
-                    "IssueParentFilter.isNull (this one does not).",
+                    "TaskParentFilter.isNull (this one does not).",
                     hint="Upgrade the server, or filter with `--parent <issue>`.",
                 ) from e
             raise
-        render(issues, fmt=state.output, title="Issues")
+        render(issues, fmt=state.output, title="Tasks")
 
 
 # Page size the server allows for one ``View.issues`` page.
@@ -381,7 +388,7 @@ async def _resolve_view(client: GraphClient, ref: str) -> SavedView:
     )
 
 
-async def _run_view_issues(client: GraphClient, view: SavedView, filt: dict[str, Any], limit: int) -> list[Issue]:
+async def _run_view_tasks(client: GraphClient, view: SavedView, filt: dict[str, Any], limit: int) -> list[Issue]:
     """Run the saved view on the server, page by page, until ``limit`` rows."""
     out: list[Issue] = []
     after: str | None = None
@@ -407,7 +414,7 @@ async def _run_view_issues(client: GraphClient, view: SavedView, filt: dict[str,
                     ) from e
                 raise UsageError(f"View {view.name!r} cannot run: {e.message}") from e
             raise
-        conn = ((data.get("customView") or {}).get("issues")) or {}
+        conn = ((data.get("view") or {}).get("issues")) or {}
         try:
             out.extend(Issue.model_validate(node) for node in conn.get("nodes") or [])
         except Exception as e:  # pydantic.ValidationError
@@ -426,8 +433,8 @@ async def _run_get(id: str) -> None:
             Issue,
             queries.ISSUE_BY_IDENTIFIER,
             {"id": id},
-            path=["issue"],
-            operation="IssueByIdentifier",
+            path=["task"],
+            operation="TaskByIdentifier",
         )
         render(issue, fmt=state.output, title=issue.identifier)
 
@@ -498,9 +505,9 @@ async def _fetch_issue(client, value: str) -> Issue:
     if not ref:
         raise UsageError("Expected an issue identifier (e.g. ENG-12) or UUID")
     data = await client.execute(
-        queries.ISSUE_BY_IDENTIFIER, {"id": ref}, operation="IssueByIdentifier",
+        queries.ISSUE_BY_IDENTIFIER, {"id": ref}, operation="TaskByIdentifier",
     )
-    node = (data or {}).get("issue")
+    node = (data or {}).get("task")
     if not node:
         raise NotFoundError(
             f"No issue with identifier or id {ref!r}",
@@ -558,7 +565,7 @@ async def _resolve_state_id(client, issue_id: str, state_name: str) -> str:
     """Look up the state UUID for a given state name on the issue's team."""
     issue = await client.execute_as(
         Issue, queries.ISSUE_BY_IDENTIFIER, {"id": issue_id},
-        path=["issue"], operation="IssueByIdentifier",
+        path=["task"], operation="TaskByIdentifier",
     )
     if not issue.team:
         raise NotFoundError(f"Issue {issue_id} has no team")
@@ -624,14 +631,14 @@ async def _run_create(**kwargs) -> None:
             data = await client.execute(
                 mutations.ISSUE_CREATE,
                 {"input": input_},
-                operation="IssueCreate",
+                operation="TaskCreate",
             )
         except APIError as e:
             raise _parent_error(e, input_.get("parentId")) from e
-        payload = data.get("issueCreate", {})
+        payload = data.get("taskCreate", {})
         if not payload.get("success"):
-            raise NotFoundError("issueCreate returned success=false")
-        issue = Issue.model_validate(payload["issue"])
+            raise NotFoundError("taskCreate returned success=false")
+        issue = Issue.model_validate(payload["task"])
         render(issue, fmt=state.output, title=f"Created {issue.identifier}")
 
 
@@ -682,7 +689,7 @@ async def _run_update(**kwargs) -> None:
             # Need the team to resolve labels — fetch issue first
             issue = await client.execute_as(
                 Issue, queries.ISSUE_BY_IDENTIFIER, {"id": issue_id},
-                path=["issue"], operation="IssueByIdentifier",
+                path=["task"], operation="TaskByIdentifier",
             )
             if not issue.team:
                 raise NotFoundError(f"Issue {issue_id} has no team")
@@ -703,14 +710,14 @@ async def _run_update(**kwargs) -> None:
             data = await client.execute(
                 mutations.ISSUE_UPDATE,
                 {"id": issue_id, "input": input_},
-                operation="IssueUpdate",
+                operation="TaskUpdate",
             )
         except APIError as e:
             raise _parent_error(e, input_.get("parentId")) from e
-        payload = data.get("issueUpdate", {})
+        payload = data.get("taskUpdate", {})
         if not payload.get("success"):
-            raise NotFoundError("issueUpdate returned success=false")
-        issue = Issue.model_validate(payload["issue"])
+            raise NotFoundError("taskUpdate returned success=false")
+        issue = Issue.model_validate(payload["task"])
         render(issue, fmt=state.output, title=f"Updated {issue.identifier}")
 
 
@@ -736,7 +743,7 @@ async def _run_url(id: str) -> None:
     async with build_client(state) as client:
         issue = await client.execute_as(
             Issue, queries.ISSUE_BY_IDENTIFIER, {"id": id},
-            path=["issue"], operation="IssueByIdentifier",
+            path=["task"], operation="TaskByIdentifier",
         )
         print(issue.url or "")
 
@@ -746,7 +753,7 @@ async def _run_search(query: str, limit: int) -> None:
     async with build_client(state) as client:
         issues = await client.execute_list(
             Issue, queries.SEARCH_ISSUES, {"term": query, "first": limit},
-            path=["searchIssues"], operation="SearchIssues",
+            path=["searchTasks"], operation="SearchTasks",
         )
         render(issues, fmt=state.output, title=f"Search: {query!r}")
 
@@ -755,13 +762,13 @@ async def _run_search(query: str, limit: int) -> None:
 # similar (HOJA-208)
 # ---------------------------------------------------------------------------
 
-# Titles and bodies in one request: ISSUE_CORE (the fragment `issue list` uses)
+# Titles and bodies in one request: TASK_CORE (the fragment `task list` uses)
 # carries no description, so ranking on bodies needs its own selection. Paging
 # is required, not optional — the API rejects `first` above 250 and this
 # workspace already holds more issues than that.
 SIMILAR_CORPUS = """
-query SimilarCorpus($filter: IssueFilter, $first: Int!, $after: String) {
-  issues(filter: $filter, first: $first, after: $after) {
+query SimilarCorpus($filter: TaskFilter, $first: Int!, $after: String) {
+  tasks(filter: $filter, first: $first, after: $after) {
     nodes { id identifier title description state { name type } }
     pageInfo { hasNextPage endCursor }
   }
@@ -837,7 +844,7 @@ async def _fetch_documents(
             {**variables, "after": after},
             operation="SimilarCorpus",
         )
-        connection = data.get("issues") or {}
+        connection = data.get("tasks") or {}
         for node in connection.get("nodes") or []:
             state = node.get("state") or {}
             documents.append(

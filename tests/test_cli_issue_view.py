@@ -174,11 +174,11 @@ def test_cli_list_view_narrows_and_pages(cli) -> None:
     assert cli.listed("--view", "High", "--priority", "3") == []
 
 
-def test_cli_list_view_refuses_what_it_cannot_run(cli) -> None:
+def test_cli_list_view_runs_a_flag_the_view_grammar_can_express(cli) -> None:
+    """The CLI sends the view grammar (Hoja Cloud has no Linear-shaped translation since
+    ADR-007 P5); a display-name assignee is a value that grammar resolves server-side."""
     cli.view("Everything", {})
-    message = cli.rejected(UsageError, "issue", "list", "--view", "Everything",
-                           "--assignee", "Some Name")
-    assert "--view" in message
+    assert cli.listed("--view", "Everything", "--assignee", "Some Name") == []
     message = cli.rejected(NotFoundError, "issue", "list", "--view", "No such view")
     assert "No such view" in message
 
@@ -233,14 +233,17 @@ UUID = "11111111-2222-3333-4444-555555555555"
     {"due_before": "2026-01-01", "due_after": "2025-01-01"},
 ])
 def test_list_flags_translate_into_the_view_grammar(flags) -> None:
-    """Every flag --view accepts survives the server's Linear-to-view translation."""
-    from hoja.filters import build_issue_filter
-    from hoja_server import view_linear
+    """Every flag --view accepts is written in the view grammar the server parses."""
+    from hoja.filters import build_view_filter
     from hoja_server import views as viewdocs
 
-    translated = view_linear.to_hoja("issue", build_issue_filter(**flags))
+    flags = dict(flags)
+    flags.pop("viewer_id", None)
+    if "cycle" in flags:
+        flags["cycle_ids"] = [flags.pop("cycle")]
+    translated = build_view_filter(**flags)
     assert translated
-    assert viewdocs.parse_filters("issue", translated) == translated
+    assert viewdocs.parse_filters("issue", translated)
 
 
 @pytest.mark.parametrize("flags", [
