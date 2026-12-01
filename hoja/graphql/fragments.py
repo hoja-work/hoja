@@ -82,7 +82,7 @@ fragment CycleCore on Cycle {
 """
 
 # The row a task read returns. The field list is shared with a saved view's rows
-# (`view.issues`), which Hoja Cloud types Task and a self-hosted hoja-serve still types
+# (`view.tasks`), which Hoja Cloud types Task and a self-hosted hoja-serve still types
 # Issue; selecting the fields inline there, without a type condition, works on both.
 TASK_CORE_FIELDS = """
   id

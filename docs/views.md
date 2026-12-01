@@ -32,10 +32,13 @@ single transaction.
 
 ## GraphQL
 
+`View.tasks` and `ViewPreview.tasks` are the names Hoja Cloud serves; `issues` returns the
+same rows and stays for existing clients.
+
 ```graphql
 query { views(kind: "issue") { id name scope visibility favorite filters display } }
-query { view(id: "…") { id name issues(first: 50) { nodes { identifier title } totalCount pageInfo { hasNextPage endCursor } } } }
-query { viewPreview(kind: "issue", filters: {priority: {is: 1}}, scope: "team", teamId: "…") { issues { nodes { title } totalCount } } }
+query { view(id: "…") { id name tasks(first: 50) { nodes { identifier title } totalCount pageInfo { hasNextPage endCursor } } } }
+query { viewPreview(kind: "issue", filters: {priority: {is: 1}}, scope: "team", teamId: "…") { tasks { nodes { title } totalCount } } }
 
 mutation($input: ViewCreateInput!) { viewCreate(input: $input) { success view { id slugId } } }
 mutation($id: String!, $input: ViewUpdateInput!) { viewUpdate(id: $id, input: $input) { success } }
@@ -642,7 +645,7 @@ workspace board — shares one filter bar and one Display panel (`frontend/src/v
 ### View pages
 
 Saved views never filter in the browser: the editor previews a draft with `viewPreview`, and
-a saved view runs `View.issues` / `View.projects`, both rendered through the same list and
+a saved view runs `View.issues` (also `View.tasks`) / `View.projects`, both rendered through the same list and
 board as the team pages, paged with `after` as the list scrolls.
 
 - **Views list** (`/workspace/views/issues|projects`, a team's `/workspace/team/<key>/views/…`):

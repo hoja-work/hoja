@@ -98,7 +98,7 @@ hoja issue list --view "Urgent tasks"             # by name (case-insensitive)
 hoja issue list --view urgent-tasks-3f2a9c1b --assignee me -n 20
 ```
 
-`--view` runs the view on the server (`view.issues`): its saved filters, scope and
+`--view` runs the view on the server (`view.tasks`): its saved filters, scope and
 ordering, for you ("me" in a view is you). Other flags are ANDed with it. `--cycle current`,
 `--cycle next` and `--cycle <part of a name>` are resolved to cycle ids first, so they select
 what they select without `--view`. The other flags are sent in the view grammar: give
