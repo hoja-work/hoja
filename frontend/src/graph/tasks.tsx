@@ -13,6 +13,7 @@ import {
   PropertiesPanel,
 } from "./detail";
 import { StateGlyph } from "./stateGlyph";
+import { TaskBody } from "./task-detail/TaskBody";
 import { actorLabel, eventPhrase } from "./activityEvents";
 import React, {
   memo,
@@ -3660,17 +3661,24 @@ export function GraphIssueDetail({
               onAnswer={answerOne}
               onCancel={cancelOne}
             />
-            <MarkdownField
-              data-issue-description=""
-              value={detail.description}
+            <TaskBody
+              taskId={detail.id}
+              title={detail.title}
+              description={detail.description}
               ready={detailReady}
-              onSave={(text) =>
-                change({ description: text }).then((ok) => {
-                  if (ok) void attachGithubReferences(detail.id, text);
-                  return ok;
-                })
-              }
-            />
+            >
+              <MarkdownField
+                data-issue-description=""
+                value={detail.description}
+                ready={detailReady}
+                onSave={(text) =>
+                  change({ description: text }).then((ok) => {
+                    if (ok) void attachGithubReferences(detail.id, text);
+                    return ok;
+                  })
+                }
+              />
+            </TaskBody>
 
             <DetailSection
               title="Sub-tasks"

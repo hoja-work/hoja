@@ -16,7 +16,7 @@ const scratch = path.join(repo, 'local-e2e/artifacts');
 fs.mkdirSync(scratch, { recursive: true });
 const dir = fs.mkdtempSync(path.join(scratch, 'markdown-surfaces-'));
 const db = path.join(dir, 'p.db');
-const token = 'hoja_markdown_surfaces_token';
+const token = 'hoja_md_surfaces_token';
 const py = path.join(repo, '.venv/bin/python');
 const run = code => { const r = spawnSync(py, ['-c', code], { cwd: repo, env: { ...process.env, PYTHONPATH: repo }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
 run(`from hoja_server.db import make_engine,migrate,seed_tenant
@@ -156,7 +156,22 @@ const UPDATE = ['**Update** — we shipped the queue.', '', '- retries are cappe
   ok(await page.evaluate(() => window.__pwned === undefined), 'raw HTML in a comment does not execute');
   ok(await page.locator('a[href^="javascript:"]').count() === 0, 'no javascript: hrefs in the DOM');
 
-  /* description: rendered, editable, source-preserving */
+  /* description: shown as a brief; "Edit text" opens the rendered, editable, source-preserving text */
+  const brief = await page.evaluate(() => {
+    const el = document.querySelector('[data-task-body="text"] [data-brief]');
+    return el && {
+      goal: el.querySelector('header p')?.textContent,
+      steps: [...el.querySelectorAll('ol > li')].length,
+      field: document.querySelectorAll('[data-issue-description]').length,
+      scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  ok(!!brief, 'description: shown as a brief');
+  ok(brief.goal === 'Keep the local-first store authoritative while the server catches up.', 'brief: the Goal section is the goal', brief.goal);
+  ok(brief.steps === 2, 'brief: the numbered list is a path of steps', `${brief.steps}`);
+  ok(brief.field === 0 && brief.scroll <= 0, 'brief: replaces the text and does not overflow the page', JSON.stringify(brief));
+  await page.click('[data-task-body-edit]');
+  await page.waitForSelector('[data-issue-description] [data-md]');
   const desc = await page.evaluate(() => {
     const el = document.querySelector('[data-issue-description] [data-md]');
     return el && {
@@ -177,7 +192,10 @@ const UPDATE = ['**Update** — we shipped the queue.', '', '- retries are cappe
   await page.waitForTimeout(250);
   ok(editBefore === 0 && await page.locator('textarea[aria-label="Description"]').count() === 0,
     'description: clicking a link does not open the editor');
+  await page.click('[data-task-body-done]');
+  ok(await page.locator('[data-task-body="text"] [data-brief]').count() === 1, 'description: "Show as a brief" returns to the brief');
   await page.goto(issueUrl, { waitUntil: 'networkidle' });
+  await page.click('[data-task-body-edit]');
   await page.waitForSelector('[data-issue-description] [data-md]');
   await page.click('[title="Click to edit description"]');
   const editorText = await page.inputValue('textarea[aria-label="Description"]');

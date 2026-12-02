@@ -57,6 +57,14 @@ the releases in which those words were the product's own.
 
 ### Added
 
+- A task's text description is shown as a brief on the task page: the opening paragraph (or a
+  `Goal` section) is the goal, a numbered list is a path of steps, a task list is a checklist
+  with its count, and everything else stays the passage it was under its own heading. The brief
+  is laid out in the browser from the stored Markdown, so nothing stored changes. **Edit text**
+  under it opens the description field as before, and a task with no description keeps the
+  empty field. A description that opens with a Hoja Cloud artifact link line
+  (`[Title](/workspace/artifacts/<id>)`) shows that line as a link and builds the brief from the
+  text after it; this server does not store or draw artifacts.
 - `memberArchive(userId)` removes a member from a workspace without destroying the
   record: the user row is soft-archived, their API keys are revoked and the org
   membership is deactivated. Self-removal and removing the last active admin are
