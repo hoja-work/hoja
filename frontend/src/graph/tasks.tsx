@@ -53,6 +53,13 @@ import type {
 import { Markdown } from "../markdown";
 import { MobileNavTrigger } from "../mobileNav";
 import {
+  ArtifactPreview,
+  ArtifactTrigger,
+  artifactPreviewKind,
+  isPlainClick,
+  type PreviewableArtifact,
+} from "../ArtifactPreview";
+import {
   addLocalIssue,
   getSync,
   guessNextIdentifier,
@@ -2411,6 +2418,8 @@ export function GraphIssueDetail({
   // Ids whose preview failed to load, so a dead URL degrades to an icon instead of
   // leaving the browser's torn-page glyph in the row.
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [previewArtifact, setPreviewArtifact] =
+    useState<PreviewableArtifact | null>(null);
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState("");
   const commentRef = useRef<HTMLTextAreaElement | null>(null);
@@ -3982,6 +3991,12 @@ export function GraphIssueDetail({
                 {(detail.attachments?.nodes || []).map((a) => {
                   const preview =
                     attachmentKind(a) === "image" && !brokenThumbs[a.id];
+                  const canPreview = artifactPreviewKind(a) !== null;
+                  const openPreview = (e: React.MouseEvent) => {
+                    if (!canPreview || !isPlainClick(e)) return;
+                    e.preventDefault();
+                    setPreviewArtifact(a);
+                  };
                   return (
                     <div
                       key={a.id}
@@ -3992,33 +4007,40 @@ export function GraphIssueDetail({
                         "lin-attach flex items-center gap-[10px] border border-solid border-line rounded-[8px] py-[8px] px-[12px] text-[13px] [&_a]:text-foreground [&_a]:font-[550] [&_a]:overflow-hidden [&_a]:text-ellipsis [&_a]:whitespace-nowrap [&_small]:text-muted",
                       )}
                     >
-                      {preview ? (
-                        <img
-                          className={styleClasses(
-                            "[[data-style-hooks~='lin-attach']_img&]:w-11 [[data-style-hooks~='lin-attach']_img&]:h-11 [[data-style-hooks~='lin-attach']_img&]:object-cover [[data-style-hooks~='lin-attach']_img&]:rounded-md [[data-style-hooks~='lin-attach']_img&]:flex-none",
-                          )}
-                          data-style-hooks={styleHooks(
-                            "thumb [[data-style-hooks~='lin-attach']_img&]:w-[44px] [[data-style-hooks~='lin-attach']_img&]:h-[44px] [[data-style-hooks~='lin-attach']_img&]:object-cover [[data-style-hooks~='lin-attach']_img&]:rounded-[6px] [[data-style-hooks~='lin-attach']_img&]:flex-none",
-                          )}
-                          src={a.url}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          onError={() =>
-                            setBrokenThumbs((m) => ({ ...m, [a.id]: true }))
-                          }
-                        />
-                      ) : (
-                        <FileText
-                          size={16}
-                          color="var(--muted)"
-                          aria-hidden="true"
-                        />
-                      )}
+                      <ArtifactTrigger
+                        enabled={canPreview}
+                        label={`Preview ${a.title}`}
+                        onOpen={openPreview}
+                      >
+                        {preview ? (
+                          <img
+                            className={styleClasses(
+                              "[[data-style-hooks~='lin-attach']_img&]:w-11 [[data-style-hooks~='lin-attach']_img&]:h-11 [[data-style-hooks~='lin-attach']_img&]:object-cover [[data-style-hooks~='lin-attach']_img&]:rounded-md [[data-style-hooks~='lin-attach']_img&]:flex-none",
+                            )}
+                            data-style-hooks={styleHooks(
+                              "thumb [[data-style-hooks~='lin-attach']_img&]:w-[44px] [[data-style-hooks~='lin-attach']_img&]:h-[44px] [[data-style-hooks~='lin-attach']_img&]:object-cover [[data-style-hooks~='lin-attach']_img&]:rounded-[6px] [[data-style-hooks~='lin-attach']_img&]:flex-none",
+                            )}
+                            src={a.url}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            onError={() =>
+                              setBrokenThumbs((m) => ({ ...m, [a.id]: true }))
+                            }
+                          />
+                        ) : (
+                          <FileText
+                            size={16}
+                            color="var(--muted)"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </ArtifactTrigger>
                       <a
                         href={a.url}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={openPreview}
                       >
                         {a.title}
                       </a>
@@ -4033,6 +4055,10 @@ export function GraphIssueDetail({
                   );
                 })}
               </div>
+              <ArtifactPreview
+                artifact={previewArtifact}
+                onClose={() => setPreviewArtifact(null)}
+              />
               {!(detail.attachments?.nodes || []).length && (
                 <p
                   className={styleClasses("text-[12px] text-muted")}
