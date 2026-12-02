@@ -83,6 +83,21 @@ function runs(lines: string[]): Run[] {
   return out;
 }
 
+/** A numbered item as a step. A long one leads with its first clause; what follows that clause
+ * is the detail, so the step is not said twice. One with no clause to cut at keeps its whole
+ * text as the detail under a shortened label. */
+function stepOf(item: string): { label: string; detail?: string } {
+  if (item.length <= 90) return { label: item };
+  const head = item.split(/[.:;]\s/)[0];
+  if (head.length > 90)
+    return { label: clip(head, 90), detail: clip(item, 200) };
+  const rest = item
+    .slice(head.length)
+    .replace(/^[.:;]\s*/, "")
+    .trim();
+  return rest ? { label: head, detail: clip(rest, 200) } : { label: head };
+}
+
 function blocksOf(title: string | null, lines: string[]): BriefBlock[] {
   const blocks: BriefBlock[] = [];
   let named = false;
@@ -105,14 +120,7 @@ function blocksOf(title: string | null, lines: string[]): BriefBlock[] {
       blocks.push({
         type: "steps",
         title: name(),
-        items: run.items.map((item) =>
-          item.length <= 90
-            ? { label: item }
-            : {
-                label: clip(item.split(/[.:;]\s/)[0], 90),
-                detail: clip(item, 200),
-              },
-        ),
+        items: run.items.map(stepOf),
       });
     } else {
       const text = (
